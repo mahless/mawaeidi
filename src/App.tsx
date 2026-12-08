@@ -53,6 +53,7 @@ export default function App() {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [todayVisibleCount, setTodayVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
+  const [futureVisibleCount, setFutureVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
   const [pastVisibleCount, setPastVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
 
   // Keep current local date synchronized automatically across midnight & app resume
@@ -228,9 +229,19 @@ export default function App() {
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-1.5 sm:py-3">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-              مواعيدي
-            </span>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <img
+                src="/icon.svg"
+                alt=""
+                aria-hidden="true"
+                width={32}
+                height={32}
+                className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-xs shrink-0"
+              />
+              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                مواعيدي
+              </span>
+            </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -468,15 +479,15 @@ export default function App() {
               {futureItems.length > 0 && (
                 <div className="space-y-3" data-testid="upcoming-section">
                   <div className="flex items-baseline justify-between px-1">
-                    <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+                    <h2 className="text-base font-semibold text-blue-800 dark:text-blue-300">
                       الأيام القادمة
                     </h2>
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-xs font-medium text-blue-700/80 dark:text-blue-400/80 tabular-nums">
                       {futureItems.length}
                     </span>
                   </div>
                   <div className="space-y-3">
-                    {futureItems.map((item) => (
+                    {futureItems.slice(0, futureVisibleCount).map((item) => (
                       <EventCard
                         key={`${item.event.id}_${item.displayDate}`}
                         event={item.event}
@@ -487,6 +498,22 @@ export default function App() {
                       />
                     ))}
                   </div>
+                  {futureItems.length > futureVisibleCount && (
+                    <button
+                      type="button"
+                      data-testid="upcoming-load-more"
+                      onClick={() =>
+                        setFutureVisibleCount((prev) => prev + LOAD_MORE_STEP)
+                      }
+                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200/80 bg-white px-4 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-blue-800/60 dark:bg-[#131C2E] dark:text-blue-300 dark:hover:bg-blue-950/30"
+                    >
+                      <span>المزيد</span>
+                      <span className="text-xs opacity-75 tabular-nums">
+                        ({futureItems.length - futureVisibleCount})
+                      </span>
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               )}
 

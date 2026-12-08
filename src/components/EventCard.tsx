@@ -27,6 +27,7 @@ export const EventCard = React.memo(function EventCard({
 }: EventCardProps) {
   const diffDays = diffCalendarDays(todayStr, displayDate) ?? 0;
   const isToday = diffDays === 0;
+  const isUpcoming = diffDays > 0;
   const isPastSectionCard = diffDays < 0;
 
   const { weekday, shortDate, fullDate } = formatEventDateParts(displayDate);
@@ -42,11 +43,14 @@ export const EventCard = React.memo(function EventCard({
     <article
       data-testid="event-card"
       data-today={isToday ? 'true' : 'false'}
+      data-upcoming={isUpcoming ? 'true' : 'false'}
       data-past={isPastSectionCard ? 'true' : 'false'}
       className={`group rounded-2xl border p-4 sm:p-5 ${
         isToday
           ? 'border-teal-200 bg-teal-50/70 dark:border-teal-800/60 dark:bg-teal-950/25'
-          : 'border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#131C2E]'
+          : isUpcoming
+            ? 'border-blue-200 bg-blue-50/70 dark:border-blue-800/60 dark:bg-blue-950/25'
+            : 'border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#131C2E]'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -58,7 +62,9 @@ export const EventCard = React.memo(function EventCard({
                   className={
                     isToday
                       ? 'font-semibold text-teal-700 dark:text-teal-300'
-                      : 'font-medium text-slate-600 dark:text-slate-300'
+                      : isUpcoming
+                        ? 'font-semibold text-blue-700 dark:text-blue-300'
+                        : 'font-medium text-slate-600 dark:text-slate-300'
                   }
                 >
                   {relativeLabel}
@@ -89,7 +95,13 @@ export const EventCard = React.memo(function EventCard({
                 <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
-                <span className="font-medium text-teal-700 dark:text-teal-400">
+                <span
+                  className={`font-medium ${
+                    isUpcoming
+                      ? 'text-blue-700 dark:text-blue-400'
+                      : 'text-teal-700 dark:text-teal-400'
+                  }`}
+                >
                   {recurrenceLabel}
                 </span>
               </>
