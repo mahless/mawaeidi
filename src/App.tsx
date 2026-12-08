@@ -225,7 +225,7 @@ export default function App() {
     <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
       <header
         data-testid="sticky-header"
-        className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 dark:border-slate-800/80 dark:bg-[#0B1120]/95"
+        className="sticky top-0 z-30 border-b border-teal-500/25 bg-gradient-to-b from-white via-white to-teal-50/75 shadow-[0_8px_24px_-6px_rgba(13,148,136,0.22)] dark:border-teal-400/25 dark:from-[#131D33] dark:via-[#111B2E] dark:to-[#0F242D] dark:shadow-[0_10px_28px_-6px_rgba(20,184,166,0.28)]"
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-1.5 sm:py-3">
           <div className="flex items-center justify-between gap-4">
@@ -320,7 +320,7 @@ export default function App() {
             </div>
           )}
 
-          <div className="mt-1 pt-1 sm:mt-2 sm:pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
+          <div className="mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
             <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate min-w-0">
               {headerDate.weekday}، {headerDate.fullDate}
             </h1>
@@ -348,6 +348,10 @@ export default function App() {
             </div>
           </div>
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-transparent via-teal-500/65 to-transparent dark:via-teal-400/70"
+        />
       </header>
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-5 pb-24 sm:py-7">
