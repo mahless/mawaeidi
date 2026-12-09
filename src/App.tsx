@@ -6,6 +6,10 @@ import { EventModal } from './components/EventModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SettingsModal } from './components/SettingsModal';
+import {
+  type BackNavigationLayer,
+  useMobileBackNavigation,
+} from './hooks/useMobileBackNavigation';
 import { useTheme } from './hooks/useTheme';
 import {
   deleteStoredEvent,
@@ -140,6 +144,11 @@ export default function App() {
     });
   }, []);
 
+  const closeSearch = useCallback(() => {
+    setIsSearchOpen(false);
+    setSearchQuery('');
+  }, []);
+
   const clearSearch = useCallback(() => {
     setSearchQuery('');
     searchInputRef.current?.focus();
@@ -159,6 +168,39 @@ export default function App() {
     setIsModalOpen(false);
     setEditingEvent(null);
   }, []);
+
+  const closeSettings = useCallback(() => {
+    setIsSettingsOpen(false);
+  }, []);
+
+  const closeDeleteDialog = useCallback(() => {
+    setDeletingEvent(null);
+  }, []);
+
+  const backLayers = useMemo<BackNavigationLayer[]>(
+    () => [
+      { id: 'search', isOpen: isSearchOpen, onClose: closeSearch },
+      { id: 'settings', isOpen: isSettingsOpen, onClose: closeSettings },
+      { id: 'event-modal', isOpen: isModalOpen, onClose: closeModal },
+      {
+        id: 'delete-dialog',
+        isOpen: deletingEvent !== null,
+        onClose: closeDeleteDialog,
+      },
+    ],
+    [
+      closeDeleteDialog,
+      closeModal,
+      closeSearch,
+      closeSettings,
+      deletingEvent,
+      isModalOpen,
+      isSearchOpen,
+      isSettingsOpen,
+    ]
+  );
+
+  const { showExitHint } = useMobileBackNavigation(backLayers);
 
   const handleSaveEvent = useCallback(
     async (values: EventFormValues) => {
@@ -589,6 +631,19 @@ export default function App() {
         </button>
       </div>
 
+      {showExitHint && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="exit-hint"
+          className="pointer-events-none fixed bottom-16 sm:bottom-6 inset-x-0 z-50 flex justify-center px-4"
+        >
+          <div className="rounded-xl bg-slate-900/95 px-4 py-2 text-xs font-medium text-white shadow-lg dark:bg-slate-800/95 dark:text-slate-100 dark:border dark:border-slate-700/70">
+            اضغط مرة أخرى لإغلاق التطبيق
+          </div>
+        </div>
+      )}
+
       <EventModal
         isOpen={isModalOpen}
         editingEvent={editingEvent}
@@ -601,7 +656,7 @@ export default function App() {
       <DeleteConfirmDialog
         event={deletingEvent}
         isDeleting={isDeleting}
-        onCancel={() => setDeletingEvent(null)}
+        onCancel={closeDeleteDialog}
         onConfirm={handleConfirmDelete}
       />
 
@@ -611,7 +666,7 @@ export default function App() {
         resolvedTheme={resolvedTheme}
         onSetTheme={setTheme}
         onEventsImported={setEvents}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={closeSettings}
       />
     </div>
   );
