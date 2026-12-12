@@ -100,6 +100,13 @@ export function useMobileBackNavigation(layers: BackNavigationLayer[]) {
             hasGuardEntryRef.current = true;
           }
         }, EXIT_CONFIRM_TIMEOUT_MS);
+      } else {
+        clearExitArm();
+        try {
+          window.close();
+        } catch {
+          // Non-standalone browser tabs ignore window.close(); native history exit handles navigation
+        }
       }
     };
 

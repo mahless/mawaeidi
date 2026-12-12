@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ensureOfflineAssetsCached } from '../utils/offlineCacheManager';
 
-interface BeforeInstallPromptEvent extends Event {
+export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
@@ -10,6 +11,7 @@ export function usePWAInstall() {
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isPreparingOffline, setIsPreparingOffline] = useState(false);
 
   useEffect(() => {
     const isStandalone =
@@ -36,28 +38,65 @@ export function usePWAInstall() {
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
+    // Automatically inspect and fetch any missing core assets/icons/fonts on open and reconnect
+    const syncMissing = () => {
+      if (navigator.onLine) {
+        ensureOfflineAssetsCached({ forceRefresh: false }).catch(() => {});
+      }
+    };
+
+    syncMissing();
+    window.addEventListener('online', syncMissing);
+
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('online', syncMissing);
     };
   }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return false;
+  const prepareOfflineForInstall = useCallback(async () => {
+    setIsPreparingOffline(true);
+    try {
+      return await ensureOfflineAssetsCached({
+        forceRefresh: true,
+        requestPersist: true,
+      });
+    } finally {
+      setIsPreparingOffline(false);
+    }
+  }, []);
+
+  const install = useCallback(async () => {
+    // Start immediate full offline asset caching + persistent storage request
+    const cachePromise = prepareOfflineForInstall();
+
+    if (!deferredPrompt) {
+      await cachePromise;
+      return false;
+    }
+
+    // Invoke prompt immediately within the active user gesture
     await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const [{ outcome }] = await Promise.all([
+      deferredPrompt.userChoice,
+      cachePromise,
+    ]);
+
     if (outcome === 'accepted') {
       setIsInstalled(true);
       setDeferredPrompt(null);
       return true;
     }
     return false;
-  };
+  }, [deferredPrompt, prepareOfflineForInstall]);
 
   return {
     isInstallable: !!deferredPrompt,
     isInstalled,
     isIOS,
+    isPreparingOffline,
+    prepareOfflineForInstall,
     install,
   };
 }

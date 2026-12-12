@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, ChevronDown, Plus, Search, Settings, X } from 'lucide-react';
+import { CalendarPlus, ChevronDown, Plus, Search, Settings, WifiOff, X } from 'lucide-react';
 import { DeleteConfirmDialog } from './components/DeleteConfirmDialog';
 import { EventCard } from './components/EventCard';
 import { EventModal } from './components/EventModal';
@@ -10,6 +10,7 @@ import {
   type BackNavigationLayer,
   useMobileBackNavigation,
 } from './hooks/useMobileBackNavigation';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useTheme } from './hooks/useTheme';
 import {
   deleteStoredEvent,
@@ -55,10 +56,20 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const isOnline = useOnlineStatus();
+  const [isOfflineBannerDismissed, setIsOfflineBannerDismissed] = useState<boolean>(false);
+  const [isIOSGuideOpen, setIsIOSGuideOpen] = useState<boolean>(false);
+
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [todayVisibleCount, setTodayVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
   const [futureVisibleCount, setFutureVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
   const [pastVisibleCount, setPastVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
+
+  useEffect(() => {
+    if (isOnline) {
+      setIsOfflineBannerDismissed(false);
+    }
+  }, [isOnline]);
 
   // Keep current local date synchronized automatically across midnight & app resume
   useEffect(() => {
@@ -177,10 +188,22 @@ export default function App() {
     setDeletingEvent(null);
   }, []);
 
+  const closeIOSGuide = useCallback(() => {
+    setIsIOSGuideOpen(false);
+  }, []);
+
+  const isHomeView =
+    !isSearchOpen &&
+    !isModalOpen &&
+    !isSettingsOpen &&
+    deletingEvent === null &&
+    !isIOSGuideOpen;
+
   const backLayers = useMemo<BackNavigationLayer[]>(
     () => [
       { id: 'search', isOpen: isSearchOpen, onClose: closeSearch },
       { id: 'settings', isOpen: isSettingsOpen, onClose: closeSettings },
+      { id: 'ios-guide', isOpen: isIOSGuideOpen, onClose: closeIOSGuide },
       { id: 'event-modal', isOpen: isModalOpen, onClose: closeModal },
       {
         id: 'delete-dialog',
@@ -190,10 +213,12 @@ export default function App() {
     ],
     [
       closeDeleteDialog,
+      closeIOSGuide,
       closeModal,
       closeSearch,
       closeSettings,
       deletingEvent,
+      isIOSGuideOpen,
       isModalOpen,
       isSearchOpen,
       isSettingsOpen,
@@ -294,7 +319,17 @@ export default function App() {
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>إضافة حدث جديد</span>
               </button>
-              <PWAInstallButton />
+              {!isOnline && isOfflineBannerDismissed && isHomeView && (
+                <button
+                  type="button"
+                  data-testid="header-offline-icon"
+                  onClick={() => setIsOfflineBannerDismissed(false)}
+                  aria-label="وضع عدم الاتصال بالإنترنت — اضغط لإظهار التنبيه"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-amber-600 hover:bg-amber-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 dark:text-amber-400 dark:hover:bg-amber-500/15"
+                >
+                  <WifiOff className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={toggleSearch}
@@ -396,9 +431,7 @@ export default function App() {
         />
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-5 pb-24 sm:py-7">
-        <OfflineIndicator />
-
+      <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-5 pb-36 sm:pt-7 sm:pb-28">
         <section
           aria-label="الأحداث القادمة خلال 10 أيام"
           className="space-y-7"
@@ -631,18 +664,30 @@ export default function App() {
         </button>
       </div>
 
-      {showExitHint && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="exit-hint"
-          className="pointer-events-none fixed bottom-16 sm:bottom-6 inset-x-0 z-50 flex justify-center px-4"
-        >
-          <div className="rounded-xl bg-slate-900/95 px-4 py-2 text-xs font-medium text-white shadow-lg dark:bg-slate-800/95 dark:text-slate-100 dark:border dark:border-slate-700/70">
+      {/* Bottom-center coordinated floating stack: exit hint, dismissible offline banner, floating install card */}
+      <div className="pointer-events-none fixed bottom-16 sm:bottom-5 inset-x-0 z-40 flex flex-col items-center gap-2.5 px-4">
+        {showExitHint && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="exit-hint"
+            className="rounded-xl bg-slate-900/95 px-4 py-2 text-xs font-medium text-white shadow-lg dark:bg-slate-800/95 dark:text-slate-100 dark:border dark:border-slate-700/70"
+          >
             اضغط مرة أخرى لإغلاق التطبيق
           </div>
-        </div>
-      )}
+        )}
+
+        <OfflineIndicator
+          isVisible={!isOnline && !isOfflineBannerDismissed}
+          onDismiss={() => setIsOfflineBannerDismissed(true)}
+        />
+
+        <PWAInstallButton
+          isIOSGuideOpen={isIOSGuideOpen}
+          onOpenIOSGuide={() => setIsIOSGuideOpen(true)}
+          onCloseIOSGuide={closeIOSGuide}
+        />
+      </div>
 
       <EventModal
         isOpen={isModalOpen}
